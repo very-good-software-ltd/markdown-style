@@ -32,7 +32,7 @@ When it is unsure, it leaves the text joined rather than guess wrong, so a bad s
 
 ### macOS
 
-With Homebrew, on Apple Silicon:
+Install with Homebrew on Apple Silicon:
 
 ```sh
 brew tap very-good-software-ltd/tap
@@ -45,13 +45,15 @@ brew install very-good-software-ltd/tap/markdown-style
 
 ### Windows
 
-With WinGet, on x86-64:
+Both packages are built for x86-64.
+
+Use WinGet:
 
 ```sh
 winget install VeryGoodSoftware.MarkdownStyle
 ```
 
-Or with Scoop:
+Scoop works too:
 
 ```sh
 scoop bucket add very-good-software https://github.com/very-good-software-ltd/scoop-bucket
@@ -61,16 +63,16 @@ scoop install very-good-software/markdown-style
 
 ### Any platform
 
-Download a prebuilt binary from the [releases page](https://github.com/very-good-software-ltd/markdown-style/releases), for Apple Silicon macOS, x86-64 Linux, or x86-64 Windows.
+Prebuilt binaries are on the [releases page](https://github.com/very-good-software-ltd/markdown-style/releases), for Apple Silicon macOS, x86-64 Linux, or x86-64 Windows.
 Unpack the archive and put `markdown-style` somewhere on your `PATH`.
 
-Or build from source with Cargo:
+If you have a Rust toolchain, build from source with Cargo:
 
 ```sh
 cargo install --path .
 ```
 
-Or use the prebuilt image.
+There is also a prebuilt image.
 It is built for CI (see [Continuous integration](#continuous-integration)) but also runs directly, linting the mounted directory by default:
 
 ```sh
