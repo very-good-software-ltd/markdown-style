@@ -45,7 +45,13 @@ brew install very-good-software-ltd/tap/markdown-style
 
 ### Windows
 
-With Scoop, on x86-64:
+With WinGet, on x86-64:
+
+```sh
+winget install VeryGoodSoftware.MarkdownStyle
+```
+
+Or with Scoop:
 
 ```sh
 scoop bucket add very-good-software https://github.com/very-good-software-ltd/scoop-bucket

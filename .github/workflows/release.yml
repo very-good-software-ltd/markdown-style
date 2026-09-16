@@ -84,7 +84,8 @@ jobs:
   # would otherwise run once per archive.
   registries:
     needs: build
-    if: github.event_name == 'release'
+    # We dispatch only full releases to each registry
+    if: github.event_name == 'release' && !github.event.release.prerelease
     runs-on: ubuntu-latest
     steps:
       # Each registry regenerates its own definitions from the GitHub API, so
@@ -98,3 +99,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.SCOOP_DISPATCH_TOKEN }}
         run: gh workflow run update-manifests.yml --repo very-good-software-ltd/scoop-bucket
+
+      # WinGet takes a pull request rather than a dispatch, so this action reads
+      # the release, hashes the assets and opens one from our winget-pkgs fork,
+      # using the previous version's manifests as the template. Its default
+      # installer pattern matches only .exe and .msi, so our zip has to be named.
+      - name: Update winget manifest
+        uses: vedantmgoyal9/winget-releaser@main
+        with:
+          identifier: VeryGoodSoftware.MarkdownStyle
+          installers-regex: '\.zip$'
+          token: ${{ secrets.WINGET_TOKEN }}

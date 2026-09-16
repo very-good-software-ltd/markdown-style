@@ -7,6 +7,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A WinGet package at `VeryGoodSoftware.MarkdownStyle`, so Windows users can install and update with `winget install VeryGoodSoftware.MarkdownStyle`.
+  Each release opens a pull request against `microsoft/winget-pkgs` with manifests built from that release's assets.
+
+
 ## [0.6.3] - 2026-09-05
 
 ### Added
