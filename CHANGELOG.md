@@ -13,6 +13,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
   Each release opens a pull request against `microsoft/winget-pkgs` with manifests built from that release's assets.
 
 
+### Fixed
+
+- `sentence-per-line` now splits quoted sentences whose quote marks are written as HTML character references, such as `&ldquo;` and `&rdquo;`.
+  A line with two quoted sentences on it was left alone when its quote marks were references, and split when they were the characters themselves.
+
+
 ## [0.6.3] - 2026-09-05
 
 ### Added

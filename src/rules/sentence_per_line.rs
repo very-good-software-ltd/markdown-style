@@ -570,6 +570,14 @@ mod tests {
     }
 
     #[test]
+    fn splits_sentences_quoted_with_character_references() {
+        let source = "&ldquo;Turn the lamp off.&rdquo; &ldquo;Shut the gate too.&rdquo;\n";
+        let expected = "&ldquo;Turn the lamp off.&rdquo;\n&ldquo;Shut the gate too.&rdquo;\n";
+        assert_eq!(fix(source), expected);
+        assert_eq!(detect(source).len(), 1);
+    }
+
+    #[test]
     fn points_at_the_second_sentence_not_the_first() {
         let violations = detect("First sentence. Second sentence.\n");
         assert_eq!(violations.len(), 1);

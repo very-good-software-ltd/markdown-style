@@ -1,8 +1,8 @@
 //! Heuristic sentence splitting for the sentence-per-line rule.
 //!
 //! Works on a single logical line of plain text (no newlines). A boundary is a
-//! run of `.`/`!`/`?` (with any closing quotes) followed by whitespace and the
-//! start of a new sentence. A curated abbreviation list and single-letter
+//! run of `.`/`!`/`?` (with any closing quotes, written as characters or as HTML
+//! character references) followed by whitespace and the start of a new sentence. A curated abbreviation list and single-letter
 //! initials suppress false boundaries, and an abbreviation that doubles as an
 //! ordinary word only counts when a number follows it. It is deliberately
 //! conservative: when in doubt it does not split, so it never runs together with
@@ -20,6 +20,12 @@ const ABBREVIATIONS: &[&str] = &[
 /// They are ordinary words otherwise, and an ordinary word can end a sentence.
 const NUMBER_ABBREVIATIONS: &[&str] = &["no."];
 
+/// HTML character references for quote marks, which authors write instead of the
+/// characters themselves. They are matched case-insensitively, which covers both
+/// spellings of the hexadecimal forms.
+const CLOSING_REFERENCES: &[&str] = &["&rdquo;", "&rsquo;", "&quot;", "&#8221;", "&#x201d;"];
+const OPENING_REFERENCES: &[&str] = &["&ldquo;", "&lsquo;", "&quot;", "&#8220;", "&#x201c;"];
+
 /// Whether `text` ends with a terminator a boundary check would honor: a real
 /// `.`/`!`/`?` (past any closing quotes or emphasis markers) whose final word is
 /// not an abbreviation or initial. Lets a caller preserve an author's line break
@@ -27,8 +33,14 @@ const NUMBER_ABBREVIATIONS: &[&str] = &["no."];
 pub fn ends_with_sentence_terminator(text: &str) -> bool {
     let chars: Vec<char> = text.trim_end().chars().collect();
     let mut end = chars.len();
-    while end > 0 && is_closing(chars[end - 1]) {
-        end -= 1;
+    loop {
+        if end > 0 && is_closing(chars[end - 1]) {
+            end -= 1;
+        } else if let Some(length) = reference_ending_at(&chars, end, CLOSING_REFERENCES) {
+            end -= length;
+        } else {
+            break;
+        }
     }
     if end == 0 || !is_terminator(chars[end - 1]) {
         return false;
@@ -59,8 +71,14 @@ pub fn split_sentences(text: &str) -> Vec<String> {
             run_end += 1;
         }
         let mut after = run_end;
-        while after < chars.len() && is_closing(chars[after]) {
-            after += 1;
+        loop {
+            if after < chars.len() && is_closing(chars[after]) {
+                after += 1;
+            } else if let Some(length) = reference_at(&chars, after, CLOSING_REFERENCES) {
+                after += length;
+            } else {
+                break;
+            }
         }
 
         if is_boundary(&chars, index, run_end, after) {
@@ -100,9 +118,8 @@ fn is_boundary(chars: &[char], term_start: usize, run_end: usize, after: usize) 
             .iter()
             .take_while(|c| c.is_whitespace())
             .count();
-    match chars.get(next) {
-        Some(&start) if starts_sentence(start) => {}
-        _ => return false,
+    if !starts_sentence_at(chars, next) {
+        return false;
     }
 
     let mut word_start = term_start;
@@ -151,6 +168,36 @@ fn is_closing(c: char) -> bool {
         c,
         '"' | '\'' | ')' | ']' | '*' | '_' | '\u{201D}' | '\u{2019}'
     )
+}
+
+/// Whether a new sentence can begin at `index`, either with a character that
+/// starts one or with an opening-quote reference.
+fn starts_sentence_at(chars: &[char], index: usize) -> bool {
+    match chars.get(index) {
+        Some(&c) if starts_sentence(c) => true,
+        Some(_) => reference_at(chars, index, OPENING_REFERENCES).is_some(),
+        None => false,
+    }
+}
+
+/// The length in characters of whichever of `references` begins at `index`, if
+/// any. References are ASCII, so a character count is also a byte count.
+fn reference_at(chars: &[char], index: usize, references: &[&str]) -> Option<usize> {
+    references.iter().find_map(|reference| {
+        let slice = chars.get(index..index + reference.len())?;
+        slice
+            .iter()
+            .zip(reference.chars())
+            .all(|(c, r)| c.eq_ignore_ascii_case(&r))
+            .then_some(reference.len())
+    })
+}
+
+/// The same, for a reference that ends just before `end`.
+fn reference_ending_at(chars: &[char], end: usize, references: &[&str]) -> Option<usize> {
+    references
+        .iter()
+        .find_map(|reference| reference_at(chars, end.checked_sub(reference.len())?, &[reference]))
 }
 
 fn starts_sentence(c: char) -> bool {
@@ -310,5 +357,77 @@ mod tests {
     fn does_not_treat_a_trailing_abbreviation_as_a_sentence_end() {
         assert!(!ends_with_sentence_terminator("foo, bar, etc."));
         assert!(!ends_with_sentence_terminator("Ask Dr."));
+    }
+
+    #[test]
+    fn splits_between_entity_quoted_sentences() {
+        assert_eq!(
+            split_sentences("&ldquo;Turn the lamp off.&rdquo; &ldquo;Shut the gate too.&rdquo;"),
+            vec![
+                "&ldquo;Turn the lamp off.&rdquo;",
+                "&ldquo;Shut the gate too.&rdquo;"
+            ]
+        );
+    }
+
+    #[test]
+    fn splits_after_a_closing_quote_entity() {
+        assert_eq!(
+            split_sentences("He said &ldquo;go.&rdquo; Then he left."),
+            vec!["He said &ldquo;go.&rdquo;", "Then he left."]
+        );
+    }
+
+    #[test]
+    fn splits_before_an_opening_quote_entity() {
+        assert_eq!(
+            split_sentences("The sign was plain. &ldquo;Keep the gate shut.&rdquo;"),
+            vec!["The sign was plain.", "&ldquo;Keep the gate shut.&rdquo;"]
+        );
+    }
+
+    #[test]
+    fn splits_around_numeric_quote_entities() {
+        assert_eq!(
+            split_sentences("&#8220;Water the plants.&#8221; &#x201C;Feed the cat.&#x201d;"),
+            vec![
+                "&#8220;Water the plants.&#8221;",
+                "&#x201C;Feed the cat.&#x201d;"
+            ]
+        );
+    }
+
+    #[test]
+    fn splits_around_single_and_straight_quote_entities() {
+        assert_eq!(
+            split_sentences("&lsquo;Lock the shed.&rsquo; &quot;Then come inside.&quot;"),
+            vec![
+                "&lsquo;Lock the shed.&rsquo;",
+                "&quot;Then come inside.&quot;"
+            ]
+        );
+    }
+
+    #[test]
+    fn does_not_treat_an_unrelated_entity_as_a_sentence_start() {
+        // Only quote marks open a sentence; a bare "&" must not, or every entity
+        // in the text becomes a boundary.
+        assert_eq!(
+            split_sentences("Sort the bolts. &amp; Nuts go in the bin."),
+            vec!["Sort the bolts. &amp; Nuts go in the bin."]
+        );
+    }
+
+    #[test]
+    fn recognises_a_line_that_ends_with_a_quote_entity() {
+        assert!(ends_with_sentence_terminator("He said &ldquo;go.&rdquo;"));
+        assert!(ends_with_sentence_terminator("Shut the gate.&#8221;"));
+    }
+
+    #[test]
+    fn does_not_treat_an_abbreviation_before_a_quote_entity_as_a_sentence_end() {
+        assert!(!ends_with_sentence_terminator(
+            "&ldquo;bolts, nuts, etc.&rdquo;"
+        ));
     }
 }
