@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-28
+
 ### Added
 
 - A WinGet package at `VeryGoodSoftware.MarkdownStyle`, so Windows users can install and update with `winget install VeryGoodSoftware.MarkdownStyle`.
@@ -152,7 +154,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Idempotent formatting, so running `format` twice makes no further changes.
 - `rules --markdown` generates the rule catalogue in `docs/rules.md`, kept current by a test.
 
-[Unreleased]: https://github.com/very-good-software-ltd/markdown-style/compare/0.6.3...HEAD
+[Unreleased]: https://github.com/very-good-software-ltd/markdown-style/compare/0.6.4...HEAD
+[0.6.4]: https://github.com/very-good-software-ltd/markdown-style/compare/0.6.3...0.6.4
 [0.6.3]: https://github.com/very-good-software-ltd/markdown-style/compare/0.6.2...0.6.3
 [0.6.2]: https://github.com/very-good-software-ltd/markdown-style/compare/0.6.1...0.6.2
 [0.6.1]: https://github.com/very-good-software-ltd/markdown-style/compare/0.6.0...0.6.1
